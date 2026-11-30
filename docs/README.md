@@ -9,6 +9,8 @@
 <strong>Signals Acquisition and Processing Laboratory</strong>
 </h1>
 LAPS's Institutional platform, @ State University of Maranhão
+
+
 # LAPS Platform Documentation
 
 **Language:** English · [Português (Brasil)](pt-br/README.md)
