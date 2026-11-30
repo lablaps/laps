@@ -1,4 +1,10 @@
-# LAPS
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner.png">
+    <img src=".github/assets/banner.png" alt="Signals Acquistion & Processing Laboratory" width="100%">
+  </picture>
+</p>
 
 **Laboratório de Aquisição e Processamento de Sinais**, Universidade Estadual do Maranhão.
 
