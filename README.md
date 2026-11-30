@@ -2,13 +2,14 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="laps-signal-lab/src/assets/laps-logo1.png">
     <source media="(prefers-color-scheme: light)" srcset="laps-signal-lab/src/assets/laps-logo.png">
-    <img src="laps-signal-lab/src/assets/laps-logo1.png" alt="Signals Acquistion & Processing Laboratory" width="100%">
+    <img src="laps-signal-lab/src/assets/laps-logo1.png" alt="Signals Acquistion & Processing Laboratory" width="50%">
   </picture>
 </p>
-
-**Laboratório de Aquisição e Processamento de Sinais**, Universidade Estadual do Maranhão.
-
+<h1 align="center">
+<strong>Laboratório de Aquisição e Processamento de Sinais</strong>
+</h1>
 Plataforma de software do laboratório: site público, portal de membros e Central de Comando.
+@ Universidade Estadual do Maranhão
 
 **Documentação completa:** [Português (Brasil)](docs/pt-br/README.md) · [English](docs/README.md)
 
