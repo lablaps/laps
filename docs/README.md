@@ -1,3 +1,14 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="laps-signal-lab/src/assets/laps-logo1.png">
+    <source media="(prefers-color-scheme: light)" srcset="laps-signal-lab/src/assets/laps-logo.png">
+    <img src="laps-signal-lab/src/assets/laps-logo1.png" alt="Signals Acquistion & Processing Laboratory" width="50%">
+  </picture>
+</p>
+<h1 align="center">
+<strong>Signals Acquisition and Processing Laboratory</strong>
+</h1>
+LAPS's Institutional platform, @ State University of Maranhão
 # LAPS Platform Documentation
 
 **Language:** English · [Português (Brasil)](pt-br/README.md)
