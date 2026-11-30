@@ -14,6 +14,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PremiosEBolsasRouteImport } from './routes/premios-e-bolsas'
 import { Route as PortalRouteImport } from './routes/portal'
 import { Route as NoticiasRouteImport } from './routes/noticias'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ImpactosRouteImport } from './routes/impactos'
 import { Route as ExchangeRouteImport } from './routes/exchange'
@@ -47,6 +48,11 @@ const PortalRoute = PortalRouteImport.update({
 const NoticiasRoute = NoticiasRouteImport.update({
   id: '/noticias',
   path: '/noticias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/exchange': typeof ExchangeRoute
   '/impactos': typeof ImpactosRoute
   '/login': typeof LoginRoute
+  '/news': typeof NewsRoute
   '/noticias': typeof NoticiasRoute
   '/portal': typeof PortalRoute
   '/premios-e-bolsas': typeof PremiosEBolsasRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/exchange': typeof ExchangeRoute
   '/impactos': typeof ImpactosRoute
   '/login': typeof LoginRoute
+  '/news': typeof NewsRoute
   '/noticias': typeof NoticiasRoute
   '/portal': typeof PortalRoute
   '/premios-e-bolsas': typeof PremiosEBolsasRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/exchange': typeof ExchangeRoute
   '/impactos': typeof ImpactosRoute
   '/login': typeof LoginRoute
+  '/news': typeof NewsRoute
   '/noticias': typeof NoticiasRoute
   '/portal': typeof PortalRoute
   '/premios-e-bolsas': typeof PremiosEBolsasRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/impactos'
     | '/login'
+    | '/news'
     | '/noticias'
     | '/portal'
     | '/premios-e-bolsas'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/impactos'
     | '/login'
+    | '/news'
     | '/noticias'
     | '/portal'
     | '/premios-e-bolsas'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/impactos'
     | '/login'
+    | '/news'
     | '/noticias'
     | '/portal'
     | '/premios-e-bolsas'
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   ExchangeRoute: typeof ExchangeRoute
   ImpactosRoute: typeof ImpactosRoute
   LoginRoute: typeof LoginRoute
+  NewsRoute: typeof NewsRoute
   NoticiasRoute: typeof NoticiasRoute
   PortalRoute: typeof PortalRoute
   PremiosEBolsasRoute: typeof PremiosEBolsasRoute
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       path: '/noticias'
       fullPath: '/noticias'
       preLoaderRoute: typeof NoticiasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -332,6 +352,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExchangeRoute: ExchangeRoute,
   ImpactosRoute: ImpactosRoute,
   LoginRoute: LoginRoute,
+  NewsRoute: NewsRoute,
   NoticiasRoute: NoticiasRoute,
   PortalRoute: PortalRoute,
   PremiosEBolsasRoute: PremiosEBolsasRoute,

@@ -1,3 +1,6 @@
+> **Documento histórico.** A API de Impactos foi removida (a migração V35 apaga a tabela).
+> Prêmios e bolsas agora são publicados como Notícias. Veja a [ADR 0007](../pt-br/adr/0007-news-replaces-impacts.md) ([English](../adr/0007-news-replaces-impacts.md)).
+
 # Impactos
 
 Each member, at any academic level, owns dated impact records. Categories: scholarship,

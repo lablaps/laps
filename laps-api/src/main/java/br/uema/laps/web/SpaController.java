@@ -45,6 +45,8 @@ public class SpaController {
             "/team/{*rest}",
             "/projects",
             "/noticias",
+            // English alias; the SPA redirects it to /noticias.
+            "/news",
             "/premios-e-bolsas",
             // Old address; the SPA redirects it to /premios-e-bolsas.
             "/impactos",

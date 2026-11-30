@@ -39,3 +39,6 @@ target/
 dist/
 .tanstack/
 .wrangler/
+
+# Traveler's Watch: local session counter
+.watch/.state

@@ -5,7 +5,11 @@ Processamento de Sinais) at Universidade Estadual do Maranhão. Portuguese-first
 with EN/FR translations. Runs as a single deployable: one Spring Boot jar serving
 both the REST API and the compiled React SPA.
 
-Roughly 6k lines of Java and 21k of TypeScript.
+Roughly 7k lines of Java and 23k of TypeScript.
+
+Human-facing documentation is bilingual: English in `docs/`, Brazilian Portuguese in
+`docs/pt-br/` (same file names). It includes an arc42 description, C4 diagrams and ADRs.
+When behaviour it describes changes, update both languages; the docs use no dashes.
 
 ## Layout
 
@@ -15,8 +19,12 @@ laps/
 ├── laps-signal-lab/     React 19 SPA (TanStack Start/Router, Vite 7, Tailwind 4)
 ├── Dockerfile           3-stage: SPA build → Maven build → JRE runtime (non-root)
 ├── docker-compose.yml   App + Postgres for local/on-prem
-└── render.yaml          Render blueprint (web service + managed Postgres)
+├── render.yaml          Render blueprint (web service + managed Postgres)
+└── vercel.json          Static SPA deploy on Vercel (via .github/workflows/vercel.yml)
 ```
+
+**Production today:** only the static SPA is live, on Vercel. The API and Postgres are
+not deployed anywhere yet (see `docs/deploy.md`).
 
 The SPA is compiled into the jar's `static/` at image-build time, so production is
 same-origin: no CORS in the normal path, no separate frontend host.
@@ -24,8 +32,8 @@ same-origin: no CORS in the normal path, no separate frontend host.
 ## Stack
 
 **Backend** — Spring Boot 3.5.16 (web, data-jpa, security, validation, actuator),
-Java 21, PostgreSQL, Flyway (29 migrations), Hibernate with `ddl-auto: validate`,
-JJWT, Lombok, Cloudinary SDK, JUnit 5 + Mockito + AssertJ (126 tests).
+Java 21, PostgreSQL, Flyway (35 migrations), Hibernate with `ddl-auto: validate`,
+JJWT, Lombok, Cloudinary SDK, JUnit 5 + Mockito + AssertJ (160 tests).
 
 **Frontend** — React 19, TanStack Router + Start, Vite 7, TypeScript 5.8,
 Tailwind 4, shadcn/ui/Radix, TanStack Query, react-hook-form + Zod, Framer Motion,
@@ -38,20 +46,22 @@ instead of failing the request.
 
 ## Domain
 
-Nine entities: `Member`, `Project`, `Publication`, `ResearchArea`, `Professor`,
-`MemberProject`, `RoleHistory`, `InviteToken`, `AuditLog`. Thirteen controllers
+Ten entities: `Member`, `Project`, `Publication`, `ResearchArea`, `Professor`,
+`MemberProject`, `News`, `RoleHistory`, `InviteToken`, `AuditLog`. Fifteen controllers
 split three ways:
 
-- **Public** (`/api/v1/members`, `/projects`, `/publications`, `/areas`, `/graph`) — unauthenticated reads, redacted through `MemberPublicView`.
+- **Public** (`/api/v1/members`, `/projects`, `/publications`, `/areas`, `/graph`, `/news`) — unauthenticated reads, redacted through `MemberPublicView`.
 - **Portal** (`/api/v1/me/**`) — self-service for any logged-in member: profile, bio, research areas, publication submission, project links.
 - **Admin** (`/api/v1/admin/**`) — the *Central de Comando*: roster, credentials, publications (authoring, authorship links and moderation), projects, audit log.
 
-`MemberRole` is the academic hierarchy, junior→senior: `UNDERGRAD`, `MASTER`,
-`DOCTORATE`, `MANAGER`, `COORDINATOR`, `HEAD`. **This is not the security role.**
+`MemberRole` is the public academic role: `UNDERGRAD`, `MASTER`, `DOCTORATE`,
+`COLLABORATOR`, `HEAD`. `MANAGER` and `COORDINATOR` are deprecated legacy values
+(V31 migrated them) and are not assignable. **This is not the security role.**
+Administrative access lives in hidden `MemberPermission` capabilities:
+`MANAGE_PLATFORM` (console) and `ADVISE_PROJECTS` (project advisor eligibility).
 The security authority is `MEMBER` or `MANAGER`, resolved per request by
-`ManagerAllowlist` from either (a) the `LAPS_MANAGER_EMAILS` allowlist or (b) a
-`MANAGER`/`COORDINATOR` tier. `HEAD` is seniority, not console duty, and needs an
-allowlist entry.
+`ManagerAllowlist` from either (a) the `LAPS_MANAGER_EMAILS` allowlist or (b) the
+`MANAGE_PLATFORM` capability.
 
 ## Security model
 
@@ -101,8 +111,8 @@ at the repo root is the canonical variable list.
 ## Open items
 
 - **Migrations V28/V29 have never run against a real Postgres.** V29 halts startup if two members' emails collide case-insensitively — intentionally; the triage query is in the file.
-- **No CI.** Tests and typecheck are manual.
-- Brevo blocks API calls from unrecognised IPs; Render's outbound ranges must be allowlisted or verification emails fail with a 502.
+- **No test CI.** The only workflow (`vercel.yml`) deploys the SPA; tests and typecheck are manual.
+- If the API is deployed to Render: Brevo blocks API calls from unrecognised IPs; Render's outbound ranges must be allowlisted or verification emails fail with a 502.
 - Cloudinary unset on Render free tier means uploaded photos are destroyed on every redeploy.
 - `LAPS_TRUSTED_PROXY_HOPS` is unverified on Render — wrong-too-low lets one attacker rate-limit every member out of login.
 - Spring Boot 4.x is the eventual upgrade; 3.5 is the last 3.x line.

@@ -74,6 +74,22 @@ export async function request<T>(path: string, opts: RequestOpts = {}): Promise<
   if (res.status === 401 && swallow401) return null as T;
 
   const text = await res.text();
+
+  // Every endpoint answers JSON, so a 2xx with any other body means the request
+  // never reached the API. That is what a static host with an SPA catch-all
+  // rewrite does: /api/v1/* gets index.html with 200. Returned as data, that
+  // HTML string crashed /noticias (`data.content` undefined), rendered empty
+  // rosters, and — being truthy — made /me report every visitor as logged in,
+  // all without a single failed request in the network tab. Failing here turns
+  // a missing backend into the pages' ordinary error state.
+  const contentType = res.headers.get("content-type") ?? "";
+  if (res.ok && text.length > 0 && !contentType.includes("json")) {
+    throw new ApiError(
+      res.status,
+      `Expected JSON from ${path} but got ${contentType || "no content-type"} — is the API reachable from this host?`,
+    );
+  }
+
   let parsed: unknown = undefined;
   if (text.length > 0) {
     try {
