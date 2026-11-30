@@ -5,6 +5,7 @@
     <img src="laps-signal-lab/src/assets/laps-logo1.png" alt="Signals Acquistion & Processing Laboratory" width="50%">
   </picture>
 </p>
+
 <h1 align="center">
 <strong>Signals Acquisition and Processing Laboratory</strong>
 </h1>
