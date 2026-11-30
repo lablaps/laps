@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner.png">
-    <img src=".github/assets/banner.png" alt="Signals Acquistion & Processing Laboratory" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="laps-signal-lab/src/assets/laps-logo1.png">
+    <source media="(prefers-color-scheme: light)" srcset="laps-signal-lab/src/assets/laps-logo.png">
+    <img src="laps-signal-lab/src/assets/laps-logo1.png" alt="Signals Acquistion & Processing Laboratory" width="100%">
   </picture>
 </p>
 
