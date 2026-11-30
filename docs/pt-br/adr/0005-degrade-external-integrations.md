@@ -18,7 +18,7 @@ do usuário:
 |---|---|
 | Cloudinary | Arquivos gravados em `LAPS_MEDIA_DIR` |
 | Brevo ou Resend | Código de verificação exibido na tela |
-| MyMemory | Texto original em português mantido |
+| MyMemory | Texto original mantido |
 
 ## Consequências
 

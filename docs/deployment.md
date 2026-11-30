@@ -16,7 +16,7 @@ load it.
 
 | Component | Location | Publication |
 |---|---|---|
-| Frontend (`dist/client`) | Vercel, static files, at `lapslab.com.br` | Automatic on every push to `main` |
+| Frontend (`dist/client`) | Vercel, static files; planned address `lapslab.com.br` | Automatic on every push to `main` |
 | Backend API | Not deployed | See section 3 |
 | PostgreSQL | Not deployed | Together with the API |
 
@@ -54,6 +54,13 @@ login. For this reason both are published under `lapslab.com.br`
 backend at a host under the same domain, for example `api.lapslab.com.br`. In that case
 `LAPS_CORS_ALLOWED_ORIGINS` must include `https://lapslab.com.br`.
 
+**Security headers.** The Content Security Policy, `frame-ancestors 'none'`, the referrer
+policy and the permissions policy are set by the API (`SecurityConfig`). Pages served by
+Vercel do not carry them. They must be declared in `vercel.json` under `headers`, with
+`connect-src` extended to the backend address, for example
+`connect-src 'self' https://api.lapslab.com.br`. Copied unchanged, `connect-src 'self'` would
+block every call to the API.
+
 ## 3. Backend hosting options
 
 The repository provides two ready paths. Both build the same [`Dockerfile`](../Dockerfile)
@@ -85,9 +92,8 @@ the Render dashboard. Known limits of the free plan:
 
 ## 4. Before the first backend deployment
 
-* Migrations V28 and V29 have never run against a real PostgreSQL instance. V29 stops
-  startup if two members share an email address ignoring case; the triage query is in the
-  migration file.
+* Before applying the migrations to an existing database, run the triage query in V29.
+  That migration stops startup if two members share an email address ignoring case.
 * Back up the database before applying migrations.
 * Generate a long random `LAPS_JWT_SECRET`; never reuse the value from `.env.example`.
 * Run the verification steps in [Getting started](getting-started.md#6-verification).
@@ -98,4 +104,4 @@ A deployment of the whole application as a Vercel container service was attempte
 (`89ee1b37`). Pushing the image requires the Vercel Container Registry to be enabled on the
 project, so the deployment reverted to the static frontend (`fc0730fb`).
 
-*Verified against commit `fc0730fb` (2026-11-30).*
+*Verified against the code at commit `e67720d8` (2026-11-30).*

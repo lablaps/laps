@@ -23,8 +23,8 @@ função exigir.
 
 | Leitor | Comece por | Em seguida |
 |---|---|---|
-| Orientador, leitor institucional | [Visão da arquitetura](architecture/README.md#1-introdução-e-objetivos) | [Decisões arquiteturais](adr/README.md) |
-| Mantenedor, desenvolvedor | [Primeiros passos](getting-started.md) | [Arquitetura](architecture/README.md), [Implantação](deployment.md) |
+| Orientador, leitor institucional | [Visão da arquitetura](architecture/README.md#1-introdução-e-objetivos) | [Decisões arquiteturais](adr/README.md), [Roteiro](roadmap.md) |
+| Mantenedor, desenvolvedor | [Primeiros passos](getting-started.md) | [Arquitetura](architecture/README.md), [Referência da API](api-reference.md), [Esquema do banco de dados](database-schema.md), [Testes](testing.md), [Contribuição](contributing.md) |
 | Operador | [Implantação](deployment.md) | [Riscos e dívida técnica](architecture/README.md#11-riscos-e-dívida-técnica) |
 
 ## Estrutura
@@ -34,6 +34,11 @@ docs/pt-br/
 ├── README.md              Este índice
 ├── getting-started.md     Ambiente local e verificação
 ├── deployment.md          Situação da produção e caminhos de implantação
+├── api-reference.md       Endpoints, erros e paginação
+├── database-schema.md     Tabelas, relações e domínios de valores
+├── testing.md             Suíte de testes, verificações e lacunas
+├── contributing.md        Fluxo de trabalho e convenções
+├── roadmap.md             Horizontes e direções para o trabalho futuro
 ├── architecture/
 │   ├── README.md          Descrição da arquitetura (arc42)
 │   └── c4-model.md        Diagramas C4: contexto, contêineres, componentes

@@ -16,7 +16,7 @@ Central de Comando) não conseguem carregá-los.
 
 | Componente | Local | Publicação |
 |---|---|---|
-| Frontend (`dist/client`) | Vercel, arquivos estáticos, em `lapslab.com.br` | Automática a cada push na `main` |
+| Frontend (`dist/client`) | Vercel, arquivos estáticos; endereço previsto `lapslab.com.br` | Automática a cada push na `main` |
 | API (backend) | Não implantada | Ver seção 3 |
 | PostgreSQL | Não implantado | Junto com a API |
 
@@ -56,6 +56,13 @@ impediriam, portanto, o login. Por esse motivo, os dois são publicados sob `lap
 em um host do mesmo domínio, por exemplo `api.lapslab.com.br`. Nesse caso,
 `LAPS_CORS_ALLOWED_ORIGINS` deve incluir `https://lapslab.com.br`.
 
+**Cabeçalhos de segurança.** A Content Security Policy, o `frame-ancestors 'none'`, a política
+de referência e a política de permissões são definidos pela API (`SecurityConfig`). As páginas
+servidas pela Vercel não os recebem. Eles devem ser declarados no `vercel.json`, em `headers`,
+com `connect-src` estendido ao endereço do backend, por exemplo
+`connect-src 'self' https://api.lapslab.com.br`. Copiado sem alteração, o `connect-src 'self'`
+bloquearia todas as chamadas à API.
+
 ## 3. Opções de hospedagem do backend
 
 O repositório oferece dois caminhos prontos. Ambos constroem a mesma imagem do
@@ -89,9 +96,9 @@ gratuito:
 
 ## 4. Antes da primeira implantação do backend
 
-* As migrações V28 e V29 nunca foram executadas em uma instância real de PostgreSQL. A V29
-  interrompe a inicialização se dois membros compartilharem o mesmo e-mail, sem distinção de
-  maiúsculas; a consulta de triagem está no próprio arquivo da migração.
+* Antes de aplicar as migrações a um banco já existente, execute a consulta de triagem da
+  V29. Essa migração interrompe a inicialização se dois membros compartilharem o mesmo
+  e-mail, sem distinção de maiúsculas.
 * Faça backup do banco antes de aplicar migrações.
 * Gere um `LAPS_JWT_SECRET` longo e aleatório; nunca reutilize o valor do `.env.example`.
 * Execute a verificação descrita em [Primeiros passos](getting-started.md#6-verificação).
@@ -102,4 +109,4 @@ Foi tentada a implantação da aplicação inteira como serviço de contêiner n
 (`89ee1b37`). O envio da imagem exige o Vercel Container Registry habilitado no projeto, e a
 implantação voltou a ser apenas do frontend estático (`fc0730fb`).
 
-*Conferido contra o commit `fc0730fb` (30/11/2026).*
+*Conferido contra o código no commit `e67720d8` (30/11/2026).*

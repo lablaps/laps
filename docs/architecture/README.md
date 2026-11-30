@@ -77,9 +77,9 @@ See the [system context diagram](c4-model.md#level-1-system-context).
 | Visitor | Navigation, search | Public pages in three languages |
 | Member | Profile data, publications, project links | Personal portal |
 | Administrator | Roster changes, invitations, news | Administrative console, audit trail |
-| Email provider | Delivery status | Verification codes and invitations |
+| Email provider | Delivery status | Email verification codes |
 | Cloudinary | Media URLs | Uploaded photos |
-| MyMemory | Translations | Portuguese source texts |
+| MyMemory | Translations | Biographies and project texts in their original language |
 
 ### 3.2 Technical context
 
@@ -136,11 +136,13 @@ The REST API is divided into three groups:
 
 | Group | Prefix | Access |
 |---|---|---|
-| Public | `/api/v1/members`, `/projects`, `/publications`, `/areas`, `/graph`, `/news` | Anonymous; member data redacted by `MemberPublicView` |
+| Public | `/api/v1/members`, `/projects`, `/publications`, `/areas`, `/professor`, `/graph`, `/news` | Anonymous; member data redacted by `MemberPublicView` |
 | Portal | `/api/v1/me/**` | Any authenticated member, own data only |
 | Administrative | `/api/v1/admin/**` | Members with management access |
 
-Authentication lives under `/api/v1/auth` and invitations under `/api/v1/invites`.
+Authentication lives under `/api/v1/auth` and invitations under `/api/v1/invites`. Both are
+served by a separate filter chain that admits anonymous requests. Uploaded media under
+`/uploads/**` are public.
 
 Diagram: [API components](c4-model.md#level-3-components-of-the-api-application).
 
@@ -159,6 +161,9 @@ client.
 | `/login`, `/join/$token` | Sign in; registration by invitation |
 | `/portal` | Member portal |
 | `/admin` | Central de Comando |
+
+Two addresses redirect: `/news` to `/noticias`, and the former `/impactos` to
+`/premios-e-bolsas`.
 
 ## 6. Runtime view
 
@@ -182,8 +187,9 @@ sequenceDiagram
     A-->>B: response
 ```
 
-Members created with a temporary password are asked to define their own through
-`POST /api/v1/auth/set-password`.
+A member whose account has no password yet defines one through
+`POST /api/v1/auth/set-password`. The endpoint answers identically whether or not the account
+exists, so it cannot be used to discover members.
 
 ### 6.2 Registration by invitation
 
@@ -252,6 +258,11 @@ the token; it is resolved on every request from `LAPS_MANAGER_EMAILS` and the me
 `ADVISE_PROJECTS`) describe what they may do. The legacy roles `MANAGER` and `COORDINATOR`
 were migrated in V31 and can no longer be assigned.
 
+**Security headers.** The API sets a Content Security Policy (`default-src 'self'`,
+`connect-src 'self'`, `frame-ancestors 'none'`), a referrer policy and a permissions policy.
+They protect the pages only when the API serves them; a separately hosted frontend must
+declare them itself ([Deployment](../deployment.md#2-connecting-the-frontend-to-the-backend)).
+
 **Credential storage.** Passwords and email verification codes are hashed with BCrypt (cost
 12). Invitation tokens, which are long and random, are hashed with SHA-256. The difference is
 deliberate and documented in `TokenHashing`.
@@ -267,8 +278,10 @@ consequences.
 `GlobalExceptionHandler`.
 
 **Internationalisation.** Interface texts are written in Portuguese with English and French
-translations. Member supplied texts can be machine translated through MyMemory, falling back
-to the Portuguese source.
+translations. MyMemory machine translates three kinds of content into the other languages:
+biographies supplied at registration by invitation, Portuguese biographies saved in the portal
+or the console without an English or French version, and the title and description of
+projects created in the portal. When translation is unavailable, the original text is kept.
 
 **Media.** Photos are stored on Cloudinary when configured, otherwise on the local media
 directory.
@@ -313,12 +326,19 @@ The decisions are recorded as [Architecture Decision Records](../adr/README.md).
 |---|---|---|---|
 | Backend not deployed | Risk | Data pages in production cannot load content | Select a host and connect the frontend ([Deployment](../deployment.md)) |
 | `SameSite=Lax` cookie with frontend and backend on different sites | Risk | Login fails if the two hosts are not on the same site | Both served under `lapslab.com.br` ([ADR 0010](../adr/0010-single-domain-lapslab.md)); verify at deployment |
-| Migrations V28 and V29 never run on a real PostgreSQL | Risk | Startup may stop on duplicate emails | Run the triage query in V29 before deployment |
+| V29 stops startup if two emails differ only in case | Risk | The first deployment against existing data may fail | Run the triage query in V29 beforehand |
+| Security headers absent on the Vercel-hosted frontend | Risk | Pages are served without Content Security Policy or framing protection | Declare the headers in `vercel.json`, with `connect-src` including the backend address |
+| `GET /api/v1/export` is permitted anonymously, but no endpoint implements it | Risk | An export endpoint added later would be public by default | Remove the rule, or review it when such an endpoint is created |
 | Audit log protection on self-hosted PostgreSQL | Risk | The superuser created by the official image bypasses row level security | The V25 trigger also blocks the superuser |
+| `laps-signal-lab/Dockerfile` (nginx image) copies `dist/` instead of `dist/client` | Debt | The image would not serve the application; no pipeline uses it | Correct or remove it |
+| Lint reports 589 errors, mostly formatting | Debt | The lint step cannot serve as a merge gate | Formatting commit, then fix the remainder |
 | No continuous integration for tests | Debt | Regressions can reach `main` | Add a test workflow |
 | Media loss on Render free plan | Risk | Photos lost on redeploy without Cloudinary | Configure Cloudinary or use persistent storage |
 | `LAPS_TRUSTED_PROXY_HOPS` unverified behind a proxy | Risk | One client could exhaust the login rate limit for everyone | Verify against the real proxy chain |
 | Spring Boot 3.5 is the last 3.x line | Debt | Future upgrade to 4.x | Plan the upgrade |
+| `/news` is forwarded by `SpaController` but not permitted in `SecurityConfig` | Defect | On the single image deployment, an anonymous visitor receives 401 at `/news` (confirmed on 2026-11-30); the Vercel deployment is unaffected | Add the route to the permitted list, with a test that requests every interface route anonymously ([Testing](../testing.md#4-gaps)) |
+| No automated test runs the migrations or validates the mapping against PostgreSQL | Risk | A failing migration or a mapping mismatch would surface only at deployment; a manual run on 2026-11-30 passed | A test or CI job that starts the application against an empty PostgreSQL ([Testing](../testing.md#4-gaps)) |
+| The audit log stores request contents, which may include personal data, in a table that forbids deletion | Risk | A request to erase personal data under the LGPD cannot be fully honoured | Decide how to reconcile erasure with audit integrity ([Roadmap](../roadmap.md#44-personal-data-governance-lgpd)) |
 | `tasks/todo.md` lags behind the code | Debt | Planning documents misstate progress | Update after the documentation sequence |
 
 ## 12. Glossary
@@ -336,4 +356,4 @@ The decisions are recorded as [Architecture Decision Records](../adr/README.md).
 | SPA | Single page application, the React frontend |
 | LGPD | Lei Geral de Proteção de Dados, the Brazilian data protection law |
 
-*Verified against commit `fc0730fb` (2026-11-30).*
+*Verified against the code at commit `e67720d8` (2026-11-30).*

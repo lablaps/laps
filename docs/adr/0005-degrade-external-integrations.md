@@ -17,7 +17,7 @@ Each integration has a local fallback, and its absence never fails the user's re
 |---|---|
 | Cloudinary | Files stored in `LAPS_MEDIA_DIR` |
 | Brevo or Resend | Verification code displayed on screen |
-| MyMemory | Portuguese source text kept |
+| MyMemory | Original text kept |
 
 ## Consequences
 

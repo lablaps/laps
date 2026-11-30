@@ -7,32 +7,51 @@ Esta página apresenta a plataforma nos três primeiros níveis do
 diagrama é seguido de um breve guia de leitura. A descrição narrativa de cada elemento está
 na [descrição da arquitetura em arc42](README.md).
 
-Os diagramas usam a sintaxe C4 do Mermaid, renderizada diretamente pelo GitHub.
+**Notação.** Os diagramas seguem as convenções do C4 e são desenhados como fluxogramas
+Mermaid, renderizados diretamente pelo GitHub. A sintaxe C4 própria do Mermaid não foi usada:
+ela é experimental, e o seu posicionamento automático sobrepõe rótulos neste nível de
+detalhe.
+
+| Elemento | Representação |
+|---|---|
+| Pessoa | Caixa azul-escura |
+| Sistema de software descrito | Caixa azul |
+| Contêiner | Caixa azul-média; cilindro para banco de dados |
+| Componente | Caixa azul-clara |
+| Sistema externo | Caixa cinza |
+| Fronteira de sistema ou contêiner | Contorno tracejado |
+
+Cada caixa informa o nome do elemento, o seu tipo entre colchetes e, quando útil, a
+tecnologia e a responsabilidade. Cada seta informa a interação e, entre colchetes, o
+protocolo.
 
 ## Nível 1: Contexto do sistema
 
 Quem utiliza a plataforma e de quais sistemas externos ela depende.
 
 ```mermaid
-C4Context
-    title Contexto do sistema: plataforma LAPS
+flowchart TB
+    visitor["<b>Visitante</b><br/>[Pessoa]<br/>Futuros alunos, pesquisadores,<br/>parceiros institucionais"]
+    member["<b>Membro do laboratório</b><br/>[Pessoa]<br/>Graduando, mestrando, doutorando,<br/>colaborador, coordenação"]
+    admin["<b>Administrador</b><br/>[Pessoa]<br/>Membro com acesso de gestão<br/>à Central de Comando"]
+    laps["<b>Plataforma LAPS</b><br/>[Sistema de software]<br/>Site público, portal de membros<br/>e Central de Comando"]
+    cloudinary["<b>Cloudinary</b><br/>[Sistema externo]<br/>Armazenamento e entrega de mídia"]
+    email["<b>Brevo ou Resend</b><br/>[Sistema externo]<br/>E-mail transacional"]
+    translate["<b>MyMemory</b><br/>[Sistema externo]<br/>Tradução automática<br/>entre PT, EN e FR"]
 
-    Person(visitor, "Visitante", "Leitor público: futuros alunos, pesquisadores, parceiros institucionais")
-    Person(member, "Membro do laboratório", "Graduando, mestrando, doutorando, colaborador, coordenação")
-    Person(admin, "Administrador", "Membro com acesso de gestão à Central de Comando")
+    visitor -- "Consulta as páginas públicas<br/>[HTTPS]" --> laps
+    member -- "Mantém o próprio perfil<br/>[HTTPS]" --> laps
+    admin -- "Gerencia membros e conteúdo<br/>[HTTPS]" --> laps
+    laps -- "Armazena fotos<br/>[HTTPS, opcional]" --> cloudinary
+    laps -- "Envia códigos de verificação<br/>[HTTPS, opcional]" --> email
+    laps -- "Traduz biografias<br/>e textos de projetos<br/>[HTTPS, opcional]" --> translate
 
-    System(laps, "Plataforma LAPS", "Site público, portal de membros e Central de Comando")
-
-    System_Ext(cloudinary, "Cloudinary", "Armazenamento e entrega de mídia")
-    System_Ext(email, "Brevo ou Resend", "E-mail transacional")
-    System_Ext(translate, "MyMemory", "Tradução automática PT para EN e FR")
-
-    Rel(visitor, laps, "Consulta equipe, projetos, publicações, notícias", "HTTPS")
-    Rel(member, laps, "Mantém o próprio perfil e contribuições", "HTTPS")
-    Rel(admin, laps, "Gerencia membros, convites, publicações, notícias", "HTTPS")
-    Rel(laps, cloudinary, "Armazena fotos", "HTTPS, opcional")
-    Rel(laps, email, "Envia códigos de verificação", "HTTPS, opcional")
-    Rel(laps, translate, "Traduz textos", "HTTPS, opcional")
+    classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef external fill:#999999,stroke:#6b6b6b,color:#ffffff
+    class visitor,member,admin person
+    class laps system
+    class cloudinary,email,translate external
 ```
 
 **Guia de leitura.** Três papéis humanos compartilham um único sistema. Os três sistemas
@@ -44,71 +63,83 @@ funcionando com comportamento reduzido ([ADR 0005](../adr/0005-degrade-external-
 As unidades implantáveis e executáveis que compõem a plataforma.
 
 ```mermaid
-C4Container
-    title Contêineres: plataforma LAPS
+flowchart TB
+    user["<b>Visitante, membro ou administrador</b><br/>[Pessoa]"]
 
-    Person(user, "Visitante, membro ou administrador")
+    subgraph laps["Plataforma LAPS (sistema de software)"]
+        spa["<b>Aplicação de página única</b><br/>[Contêiner: React 19]<br/>Interface em PT, EN e FR,<br/>compilada para arquivos estáticos em dist/client"]
+        api["<b>Aplicação da API</b><br/>[Contêiner: Spring Boot 3.5, Java 21]<br/>API REST em /api/v1: autenticação,<br/>autorização, regras de negócio"]
+        db[("<b>Banco de dados</b><br/>[Contêiner: PostgreSQL 16]<br/>Esquema gerido pelo Flyway")]
+        media["<b>Diretório de mídia</b><br/>[Contêiner: sistema de arquivos]<br/>Fotos, quando o Cloudinary<br/>não está configurado"]
+    end
 
-    System_Boundary(laps, "Plataforma LAPS") {
-        Container(spa, "Aplicação de página única", "React 19, TanStack Router, Vite 7", "Interface em PT, EN e FR. Compilada para arquivos estáticos em dist/client")
-        Container(api, "Aplicação da API", "Spring Boot 3.5, Java 21", "API REST em /api/v1. Autenticação, autorização, regras de negócio. Pode também servir a SPA compilada")
-        ContainerDb(db, "Banco de dados", "PostgreSQL 16", "Membros, projetos, publicações, notícias, convites, auditoria. Esquema gerido pelo Flyway")
-        Container(media, "Diretório de mídia", "Sistema de arquivos local", "Fotos enviadas quando o Cloudinary não está configurado")
-    }
+    ext["<b>Serviços externos</b><br/>[Sistemas externos]<br/>Cloudinary, Brevo ou Resend, MyMemory"]
 
-    System_Ext(ext, "Serviços externos", "Cloudinary, Brevo ou Resend, MyMemory")
+    user -- "Utiliza<br/>[HTTPS]" --> spa
+    spa -- "Chama<br/>[JSON sobre HTTPS, cookie de sessão]" --> api
+    api -- "Lê e grava<br/>[JDBC]" --> db
+    api -- "Grava arquivos" --> media
+    api -- "Chama<br/>[HTTPS]" --> ext
 
-    Rel(user, spa, "Utiliza", "HTTPS")
-    Rel(spa, api, "Chama", "JSON sobre HTTPS, cookie de sessão")
-    Rel(api, db, "Lê e grava", "JDBC")
-    Rel(api, media, "Grava arquivos")
-    Rel(api, ext, "Chama", "HTTPS")
+    classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+    classDef external fill:#999999,stroke:#6b6b6b,color:#ffffff
+    class user person
+    class spa,api,db,media container
+    class ext external
+    style laps fill:none,stroke:#888888,stroke-dasharray:6 4
 ```
 
-**Guia de leitura.** A SPA e a API são contêineres distintos, que podem ser empacotados em
-uma única imagem ([ADR 0001](../adr/0001-single-deployable-monolith.md)) ou implantados
-separadamente ([ADR 0008](../adr/0008-static-frontend-on-vercel.md)). Hoje apenas a SPA está
-implantada.
+**Guia de leitura.** A aplicação de página única e a API são contêineres distintos. Podem ser
+empacotadas em uma única imagem ([ADR 0001](../adr/0001-single-deployable-monolith.md)) ou
+implantadas separadamente ([ADR 0008](../adr/0008-static-frontend-on-vercel.md)). No momento
+desta redação, apenas a aplicação de página única está implantada.
 
 ## Nível 3: Componentes da aplicação da API
 
 Os principais componentes da API, agrupados por pacote Java em `br.uema.laps`.
 
 ```mermaid
-C4Component
-    title Componentes: aplicação da API
+flowchart TB
+    spa["<b>Aplicação de página única</b><br/>[Contêiner: React 19]"]
 
-    Container(spa, "Aplicação de página única", "React")
-    ContainerDb(db, "Banco de dados", "PostgreSQL")
+    subgraph api["Aplicação da API (contêiner: Spring Boot 3.5)"]
+        security["<b>Cadeia de filtros de segurança</b><br/>[Componente: security, config]<br/>Prova de trabalho, limites de requisição,<br/>cookie JWT, autoridade resolvida a cada requisição"]
+        public["<b>API pública de leitura</b><br/>[Componente: member, project, publication,<br/>area, professor, graph, news]<br/>Leituras anônimas; dados de membros<br/>filtrados por MemberPublicView"]
+        portal["<b>API do portal</b><br/>[Componente: portal, media]<br/>Autoatendimento em /api/v1/me"]
+        console["<b>API administrativa</b><br/>[Componente: admin, invite, news]<br/>Central de Comando em /api/v1/admin"]
+        audit["<b>Auditoria e histórico de papéis</b><br/>[Componente: audit, roletracking]<br/>Registro de auditoria somente de inclusão,<br/>histórico de papéis acadêmicos"]
+        integrations["<b>Integrações</b><br/>[Componente: media, email, translate]<br/>Adaptadores com alternativas locais"]
+    end
 
-    Container_Boundary(api, "Aplicação da API") {
-        Component(public, "API pública de leitura", "member, project, publication, area, graph, news", "Leituras sem autenticação; dados de membros filtrados por MemberPublicView")
-        Component(portal, "API do portal", "portal, media", "Autoatendimento em /api/v1/me para o membro autenticado")
-        Component(console, "API administrativa", "admin, invite, news", "Central de Comando em /api/v1/admin")
-        Component(security, "Segurança", "security, config", "Login, prova de trabalho, limites de requisição, cookie JWT, autoridade por requisição")
-        Component(audit, "Auditoria e histórico de papéis", "audit, roletracking", "Registro de auditoria somente de inclusão e histórico de papéis acadêmicos")
-        Component(integrations, "Integrações", "media, email, translate", "Adaptadores com alternativas locais")
-    }
+    db[("<b>Banco de dados</b><br/>[Contêiner: PostgreSQL 16]")]
 
-    Rel(spa, public, "GET", "JSON")
-    Rel(spa, portal, "Chama", "JSON, cookie")
-    Rel(spa, console, "Chama", "JSON, cookie")
-    Rel(security, portal, "Autentica")
-    Rel(security, console, "Autoriza MANAGER")
-    Rel(console, audit, "Registra alterações")
-    Rel(public, db, "Lê")
-    Rel(portal, db, "Lê e grava")
-    Rel(console, db, "Lê e grava")
-    Rel(audit, db, "Apenas insere")
-    Rel(portal, integrations, "Utiliza")
-    Rel(console, integrations, "Utiliza")
+    spa -- "Toda requisição<br/>[JSON, cookie de sessão]" --> security
+    security -- "Anônima" --> public
+    security -- "MEMBER ou MANAGER" --> portal
+    security -- "Apenas MANAGER" --> console
+    console -- "Registra alterações" --> audit
+    portal -- "Utiliza" --> integrations
+    console -- "Utiliza" --> integrations
+    public -- "Lê" --> db
+    portal -- "Lê e grava" --> db
+    console -- "Lê e grava" --> db
+    audit -- "Apenas insere" --> db
+
+    classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+    class spa,db container
+    class security,public,portal,console,audit,integrations component
+    style api fill:none,stroke:#888888,stroke-dasharray:6 4
 ```
 
-**Guia de leitura.** Toda requisição passa pelo componente de segurança, que identifica o
-membro pelo cookie de sessão e recalcula a sua autoridade a partir do banco a cada requisição
-([ADR 0002](../adr/0002-session-cookie-and-versioned-jwt.md),
+**Guia de leitura.** Toda requisição passa pela cadeia de filtros de segurança. Ela
+identifica o membro pelo cookie de sessão e recalcula a sua autoridade a partir do banco a
+cada requisição ([ADR 0002](../adr/0002-session-cookie-and-versioned-jwt.md),
 [ADR 0003](../adr/0003-academic-roles-separate-from-permissions.md)). Alterações
 administrativas, como redefinições de senha e mudanças de papel, são gravadas no registro de
 auditoria, que o banco só permite ampliar ([ADR 0006](../adr/0006-append-only-audit-log.md)).
+A entrada no sistema e o cadastro por convite são tratados por uma cadeia de filtros
+separada e permissiva, descrita na [visão de execução](README.md#6-visão-de-execução).
 
-*Conferido contra o commit `fc0730fb` (30/11/2026).*
+*Conferido contra o código no commit `e67720d8` (30/11/2026).*

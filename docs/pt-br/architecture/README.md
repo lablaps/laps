@@ -77,9 +77,9 @@ Ver o [diagrama de contexto do sistema](c4-model.md#nível-1-contexto-do-sistema
 | Visitante | Navegação, busca | Páginas públicas em três idiomas |
 | Membro | Dados de perfil, publicações, vínculos com projetos | Portal pessoal |
 | Administrador | Alterações de membros, convites, notícias | Central de Comando, trilha de auditoria |
-| Provedor de e-mail | Situação de entrega | Códigos de verificação e convites |
+| Provedor de e-mail | Situação de entrega | Códigos de verificação de e-mail |
 | Cloudinary | URLs de mídia | Fotos enviadas |
-| MyMemory | Traduções | Textos de origem em português |
+| MyMemory | Traduções | Biografias e textos de projetos no idioma original |
 
 ### 3.2 Contexto técnico
 
@@ -136,11 +136,13 @@ A API REST divide-se em três grupos:
 
 | Grupo | Prefixo | Acesso |
 |---|---|---|
-| Público | `/api/v1/members`, `/projects`, `/publications`, `/areas`, `/graph`, `/news` | Anônimo; dados de membros filtrados por `MemberPublicView` |
+| Público | `/api/v1/members`, `/projects`, `/publications`, `/areas`, `/professor`, `/graph`, `/news` | Anônimo; dados de membros filtrados por `MemberPublicView` |
 | Portal | `/api/v1/me/**` | Qualquer membro autenticado, apenas sobre os próprios dados |
 | Administrativo | `/api/v1/admin/**` | Membros com acesso de gestão |
 
-A autenticação fica em `/api/v1/auth` e os convites em `/api/v1/invites`.
+A autenticação fica em `/api/v1/auth` e os convites em `/api/v1/invites`. Ambos são atendidos
+por uma cadeia de filtros separada, que admite requisições anônimas. As mídias enviadas, em
+`/uploads/**`, são públicas.
 
 Diagrama: [componentes da API](c4-model.md#nível-3-componentes-da-aplicação-da-api).
 
@@ -159,6 +161,9 @@ Cada arquivo em `laps-signal-lab/src/routes/` corresponde a uma página. O
 | `/login`, `/join/$token` | Entrada; cadastro por convite |
 | `/portal` | Portal do membro |
 | `/admin` | Central de Comando |
+
+Dois endereços redirecionam: `/news` para `/noticias`, e o antigo `/impactos` para
+`/premios-e-bolsas`.
 
 ## 6. Visão de execução
 
@@ -182,8 +187,9 @@ sequenceDiagram
     A-->>B: resposta
 ```
 
-Membros criados com senha temporária são solicitados a definir a própria senha por meio de
-`POST /api/v1/auth/set-password`.
+Um membro cuja conta ainda não tem senha a define por meio de
+`POST /api/v1/auth/set-password`. O endpoint responde da mesma forma, exista ou não a conta,
+de modo que não pode ser usado para descobrir membros.
 
 ### 6.2 Cadastro por convite
 
@@ -252,6 +258,12 @@ ela é resolvida a cada requisição a partir de `LAPS_MANAGER_EMAILS` e da perm
 `ADVISE_PROJECTS`) descrevem o que ela pode fazer. Os papéis legados `MANAGER` e
 `COORDINATOR` foram migrados na V31 e não podem mais ser atribuídos.
 
+**Cabeçalhos de segurança.** A API define uma Content Security Policy (`default-src 'self'`,
+`connect-src 'self'`, `frame-ancestors 'none'`), uma política de referência e uma política de
+permissões. Eles protegem as páginas apenas quando a API as serve; um frontend hospedado
+separadamente precisa declará-los por conta própria
+([Implantação](../deployment.md#2-conexão-entre-frontend-e-backend)).
+
 **Armazenamento de credenciais.** Senhas e códigos de verificação por e-mail são protegidos
 com BCrypt (custo 12). Tokens de convite, longos e aleatórios, com SHA-256. A diferença é
 deliberada e está documentada em `TokenHashing`.
@@ -267,8 +279,11 @@ intenção e as suas consequências.
 apresentados pelo `GlobalExceptionHandler`.
 
 **Internacionalização.** Os textos da interface são escritos em português, com traduções
-para inglês e francês. Textos fornecidos pelos membros podem ser traduzidos automaticamente
-pelo MyMemory, mantendo-se o original em português como alternativa.
+para inglês e francês. O MyMemory traduz automaticamente três tipos de conteúdo para os
+demais idiomas: biografias informadas no cadastro por convite, biografias em português
+salvas no portal ou na Central de Comando sem versão em inglês ou francês, e o título e a
+descrição de projetos criados no portal. Quando a tradução não está disponível, o texto
+original é mantido.
 
 **Mídia.** As fotos são armazenadas no Cloudinary quando configurado; caso contrário, no
 diretório local de mídia.
@@ -315,12 +330,19 @@ As decisões estão registradas como [Registros de Decisões Arquiteturais](../a
 |---|---|---|---|
 | Backend não implantado | Risco | As páginas de dados em produção não carregam conteúdo | Definir um host e conectar o frontend ([Implantação](../deployment.md)) |
 | Cookie `SameSite=Lax` com frontend e backend em sites diferentes | Risco | O login falha se os dois hosts não estiverem no mesmo site | Ambos servidos sob `lapslab.com.br` ([ADR 0010](../adr/0010-single-domain-lapslab.md)); verificar na implantação |
-| Migrações V28 e V29 nunca executadas em um PostgreSQL real | Risco | A inicialização pode ser interrompida por e-mails duplicados | Executar a consulta de triagem da V29 antes da implantação |
+| A V29 interrompe a inicialização se dois e-mails diferirem apenas em maiúsculas | Risco | A primeira implantação sobre dados existentes pode falhar | Executar antes a consulta de triagem da V29 |
+| Cabeçalhos de segurança ausentes no frontend hospedado na Vercel | Risco | As páginas são servidas sem Content Security Policy nem proteção contra enquadramento | Declarar os cabeçalhos no `vercel.json`, com `connect-src` incluindo o endereço do backend |
+| `GET /api/v1/export` é liberado anonimamente, mas nenhum endpoint o implementa | Risco | Um endpoint de exportação criado no futuro seria público por padrão | Remover a regra, ou revisá-la quando tal endpoint for criado |
 | Proteção da auditoria em PostgreSQL auto-hospedado | Risco | O superusuário criado pela imagem oficial ignora a segurança por linha | O gatilho da V25 também bloqueia o superusuário |
+| `laps-signal-lab/Dockerfile` (imagem nginx) copia `dist/` em vez de `dist/client` | Dívida | A imagem não serviria a aplicação; nenhum pipeline a utiliza | Corrigir ou remover |
+| O lint aponta 589 erros, em sua maioria de formatação | Dívida | A etapa de lint não pode servir de critério para integração | Commit de formatação e, em seguida, correção do restante |
 | Ausência de integração contínua para testes | Dívida | Regressões podem chegar à `main` | Adicionar um workflow de testes |
 | Perda de mídia no plano gratuito do Render | Risco | Fotos perdidas a cada implantação sem o Cloudinary | Configurar o Cloudinary ou armazenamento persistente |
 | `LAPS_TRUSTED_PROXY_HOPS` não verificado atrás de um proxy | Risco | Um cliente poderia esgotar o limite de login de todos | Verificar contra a cadeia real de proxies |
 | Spring Boot 3.5 é a última linha 3.x | Dívida | Futura atualização para 4.x | Planejar a atualização |
+| `/news` é encaminhada pelo `SpaController`, mas não é liberada no `SecurityConfig` | Defeito | Na implantação em imagem única, um visitante anônimo recebe 401 em `/news` (confirmado em 30/11/2026); a implantação na Vercel não é afetada | Incluir a rota na lista liberada, com um teste que solicite anonimamente cada rota da interface ([Testes](../testing.md#4-lacunas)) |
+| Nenhum teste automatizado executa as migrações nem valida o mapeamento contra o PostgreSQL | Risco | Uma migração com falha ou uma divergência de mapeamento só apareceria na implantação; uma execução manual em 30/11/2026 foi bem-sucedida | Um teste ou job de CI que inicie a aplicação contra um PostgreSQL vazio ([Testes](../testing.md#4-lacunas)) |
+| O registro de auditoria grava o conteúdo das requisições, que pode incluir dados pessoais, em uma tabela que proíbe exclusões | Risco | Um pedido de eliminação de dados pessoais com base na LGPD não pode ser atendido integralmente | Decidir como conciliar a eliminação com a integridade da auditoria ([Roteiro](../roadmap.md#44-governança-de-dados-pessoais-lgpd)) |
 | `tasks/todo.md` defasado em relação ao código | Dívida | Documentos de planejamento informam progresso incorreto | Atualizar após a sequência de documentação |
 
 ## 12. Glossário
@@ -338,4 +360,4 @@ As decisões estão registradas como [Registros de Decisões Arquiteturais](../a
 | SPA | Aplicação de página única, o frontend em React |
 | LGPD | Lei Geral de Proteção de Dados Pessoais |
 
-*Conferido contra o commit `fc0730fb` (30/11/2026).*
+*Conferido contra o código no commit `e67720d8` (30/11/2026).*

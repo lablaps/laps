@@ -24,25 +24,27 @@ laps/
 ```
 
 **Production today:** only the static SPA is live, on Vercel. The API and Postgres are
-not deployed anywhere yet (see `docs/deploy.md`).
+not deployed anywhere yet (see `docs/deployment.md`). Target domain: `lapslab.com.br`
+for both (ADR 0010).
 
-The SPA is compiled into the jar's `static/` at image-build time, so production is
-same-origin: no CORS in the normal path, no separate frontend host.
+In the single-image deployment the SPA is compiled into the jar's `static/`, so it is
+same-origin with no CORS. The current Vercel split is cross-origin and relies on
+`LAPS_CORS_ALLOWED_ORIGINS`.
 
 ## Stack
 
 **Backend** — Spring Boot 3.5.16 (web, data-jpa, security, validation, actuator),
 Java 21, PostgreSQL, Flyway (35 migrations), Hibernate with `ddl-auto: validate`,
-JJWT, Lombok, Cloudinary SDK, JUnit 5 + Mockito + AssertJ (160 tests).
+JJWT, Lombok, Cloudinary SDK, JUnit 5 + Mockito + AssertJ (177 tests).
 
 **Frontend** — React 19, TanStack Router + Start, Vite 7, TypeScript 5.8,
 Tailwind 4, shadcn/ui/Radix, TanStack Query, react-hook-form + Zod, Framer Motion,
 Recharts, d3-force, lucide-react, sonner.
 
 **External services** — Cloudinary (media; falls back to local disk), Brevo or
-Resend (transactional email; falls back to on-screen codes), MyMemory (PT→EN/FR
-bio translation; falls back to the source text). Every integration degrades
-instead of failing the request.
+Resend (transactional email; falls back to on-screen codes), MyMemory (machine
+translation of bios and of portal-created project texts; falls back to the source
+text). Every integration degrades instead of failing the request.
 
 ## Domain
 
@@ -50,7 +52,7 @@ Ten entities: `Member`, `Project`, `Publication`, `ResearchArea`, `Professor`,
 `MemberProject`, `News`, `RoleHistory`, `InviteToken`, `AuditLog`. Fifteen controllers
 split three ways:
 
-- **Public** (`/api/v1/members`, `/projects`, `/publications`, `/areas`, `/graph`, `/news`) — unauthenticated reads, redacted through `MemberPublicView`.
+- **Public** (`/api/v1/members`, `/projects`, `/publications`, `/areas`, `/professor`, `/graph`, `/news`) — unauthenticated reads, redacted through `MemberPublicView`.
 - **Portal** (`/api/v1/me/**`) — self-service for any logged-in member: profile, bio, research areas, publication submission, project links.
 - **Admin** (`/api/v1/admin/**`) — the *Central de Comando*: roster, credentials, publications (authoring, authorship links and moderation), projects, audit log.
 
@@ -110,7 +112,8 @@ at the repo root is the canonical variable list.
 
 ## Open items
 
-- **Migrations V28/V29 have never run against a real Postgres.** V29 halts startup if two members' emails collide case-insensitively — intentionally; the triage query is in the file.
+- **V29 halts startup if two members' emails collide case-insensitively**, intentionally; run the triage query in the file before migrating existing data. All 35 migrations apply cleanly to an empty Postgres 16 and Hibernate validates the result (checked by hand 2026-11-30; no automated test does this).
+- **`/news` is forwarded by `SpaController` but missing from `SecurityConfig`'s permit list**, so anonymous `GET /news` gets 401 on the single-image deployment.
 - **No test CI.** The only workflow (`vercel.yml`) deploys the SPA; tests and typecheck are manual.
 - If the API is deployed to Render: Brevo blocks API calls from unrecognised IPs; Render's outbound ranges must be allowlisted or verification emails fail with a 502.
 - Cloudinary unset on Render free tier means uploaded photos are destroyed on every redeploy.

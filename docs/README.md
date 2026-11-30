@@ -22,8 +22,8 @@ The documents are ordered from general to specific. Read only as deep as your ro
 
 | Reader | Start with | Then |
 |---|---|---|
-| Supervisor, institutional reader | [Architecture overview](architecture/README.md#1-introduction-and-goals) | [Architectural decisions](adr/README.md) |
-| Maintainer, developer | [Getting started](getting-started.md) | [Architecture](architecture/README.md), [Deployment](deployment.md) |
+| Supervisor, institutional reader | [Architecture overview](architecture/README.md#1-introduction-and-goals) | [Architectural decisions](adr/README.md), [Roadmap](roadmap.md) |
+| Maintainer, developer | [Getting started](getting-started.md) | [Architecture](architecture/README.md), [API reference](api-reference.md), [Database schema](database-schema.md), [Testing](testing.md), [Contributing](contributing.md) |
 | Operator | [Deployment](deployment.md) | [Risks and technical debt](architecture/README.md#11-risks-and-technical-debt) |
 
 ## Structure
@@ -33,6 +33,11 @@ docs/
 ├── README.md              This index
 ├── getting-started.md     Local environment and verification
 ├── deployment.md          Current production state and deployment paths
+├── api-reference.md       Endpoints, errors and pagination
+├── database-schema.md     Tables, relations and value domains
+├── testing.md             Test suite, checks and gaps
+├── contributing.md        Workflow and conventions
+├── roadmap.md             Horizons and directions for future work
 ├── architecture/
 │   ├── README.md          Architecture description (arc42)
 │   └── c4-model.md        C4 diagrams: context, containers, components

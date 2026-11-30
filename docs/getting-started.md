@@ -36,8 +36,9 @@ cp .env.example .env
 | `LAPS_JWT_SECRET` | Key that signs session tokens |
 | `LAPS_MANAGER_EMAILS` | Addresses granted access to the administrative console |
 
-The API imports `.env` automatically when present (`spring.config.import:
-optional:file:.env`). The file must never be committed.
+The API imports a `.env` file from its **working directory** when one is present
+(`spring.config.import: optional:file:.env[.properties]`). Docker Compose reads the file at
+the repository root. The file must never be committed; both `.gitignore` files exclude it.
 
 External integrations are optional. Each one degrades to a simpler behaviour when it is not
 configured ([ADR 0005](adr/0005-degrade-external-integrations.md)):
@@ -46,16 +47,18 @@ configured ([ADR 0005](adr/0005-degrade-external-integrations.md)):
 |---|---|---|
 | Cloudinary (media) | `CLOUDINARY_*` | Files are stored on local disk (`LAPS_MEDIA_DIR`) |
 | Brevo or Resend (email) | `LAPS_EMAIL_*` | Verification codes are shown on screen |
-| MyMemory (translation) | `LAPS_TRANSLATE_*` | The Portuguese source text is kept |
+| MyMemory (translation of biographies and project texts) | `LAPS_TRANSLATE_*` | The original text is kept |
 
 ## 3. Development mode
 
 **Database.** Without a `.env`, the API connects to database `lapsnew` on `localhost:5432`
 as user `postgres`. Flyway creates the schema on first start.
 
-**API** (port 8080):
+**API** (port 8080). Started through Maven, the API runs with `laps-api/` as its working
+directory, so the `.env` at the repository root is not read. Link it once:
 
 ```bash
+ln -s ../.env laps-api/.env      # once, from the repository root; copying also works
 cd laps-api
 mvn -Dskip.frontend=true spring-boot:run
 ```
@@ -97,7 +100,7 @@ There is no continuous integration for tests. Run the following before any chang
 merged:
 
 ```bash
-cd laps-api && mvn -Dskip.frontend=true test     # 160 unit tests
+cd laps-api && mvn -Dskip.frontend=true test     # no database needed
 
 cd laps-signal-lab
 npx tsc --noEmit                                  # type check
@@ -105,8 +108,13 @@ npm run lint
 npm run build
 ```
 
+State at the time of writing: the backend suite passes (177 tests) and the type check passes.
+`npm run lint` reports 589 errors, 576 of which are formatting issues that
+`npm run lint -- --fix` resolves; a formatting commit is pending
+([risks](architecture/README.md#11-risks-and-technical-debt)).
+
 ## Next
 
 [Architecture](architecture/README.md) · [Deployment](deployment.md)
 
-*Verified against commit `fc0730fb` (2026-11-30).*
+*Verified against the code at commit `e67720d8` (2026-11-30).*

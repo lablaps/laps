@@ -8,7 +8,7 @@
 <!-- Bearing: confirmed | under review since <date> · <reason> | closed <date> · post-project review -->
 - **Bearing:** confirmed
 - **Checkpoint cadence:** every 3 commits or 2 sessions
-- **Last checkpoint:** 2026-11-30 @ fc0730fb
+- **Last checkpoint:** 2026-11-30 @ e67720d8
 
 ## Standard
 - **Mode:** lens preset + rubric
@@ -66,6 +66,9 @@ Uma pasta docs/ em pt-BR com um ponto de entrada para cada um dos três público
 
 ## Checkpoint log
 <!-- one line per checkpoint, appended by /checkwatch: - <YYYY-MM-DD> @ <sha or ·> · <verdict> · <one-line reason> -->
+- 2026-11-30 @ e67720d8 · On path · Fase 1 entregue nos dois idiomas antes de 07/12; reavaliação corrigiu 9 imprecisões e diagramas C4 ilegíveis; commit e67720d8 misturou código à documentação
+- 2026-11-30 @ e67720d8 · Drifting · api-reference.md e database-schema.md novos só em inglês, fora do índice e com links quebrados; nenhum commit desde e67720d8 (13 arquivos staged, 2 untracked)
+- 2026-11-30 @ e67720d8 · On path · deriva resolvida: README no padrão de sumário pedido pelo PM; api-reference, database-schema, testing, contributing e roadmap nos dois idiomas e indexados; 44 arquivos sem links quebrados; migrações e mapeamento validados em PostgreSQL 16.14; defeito /news (401) registrado
 
 ## Path log
 ### 2026-11-30 · Bearing set

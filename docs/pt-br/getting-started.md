@@ -37,8 +37,9 @@ O `.env.example` é a lista oficial de variáveis. O conjunto mínimo é:
 | `LAPS_JWT_SECRET` | Chave que assina os tokens de sessão |
 | `LAPS_MANAGER_EMAILS` | Endereços com acesso à Central de Comando |
 
-A API importa o `.env` automaticamente quando ele existe (`spring.config.import:
-optional:file:.env`). O arquivo nunca deve ser versionado.
+A API importa um arquivo `.env` do seu **diretório de trabalho** quando ele existe
+(`spring.config.import: optional:file:.env[.properties]`). O Docker Compose lê o arquivo na
+raiz do repositório. O arquivo nunca deve ser versionado; os dois `.gitignore` o excluem.
 
 As integrações externas são opcionais. Cada uma passa a um comportamento mais simples quando
 não está configurada ([ADR 0005](adr/0005-degrade-external-integrations.md)):
@@ -47,16 +48,18 @@ não está configurada ([ADR 0005](adr/0005-degrade-external-integrations.md)):
 |---|---|---|
 | Cloudinary (mídia) | `CLOUDINARY_*` | Arquivos gravados em disco local (`LAPS_MEDIA_DIR`) |
 | Brevo ou Resend (e-mail) | `LAPS_EMAIL_*` | Códigos de verificação exibidos na tela |
-| MyMemory (tradução) | `LAPS_TRANSLATE_*` | O texto original em português é mantido |
+| MyMemory (tradução de biografias e de textos de projetos) | `LAPS_TRANSLATE_*` | O texto original é mantido |
 
 ## 3. Modo de desenvolvimento
 
 **Banco de dados.** Sem `.env`, a API se conecta ao banco `lapsnew` em `localhost:5432` com
 o usuário `postgres`. O Flyway cria o esquema na primeira inicialização.
 
-**API** (porta 8080):
+**API** (porta 8080). Iniciada pelo Maven, a API usa `laps-api/` como diretório de trabalho,
+de modo que o `.env` da raiz do repositório não é lido. Crie um link uma única vez:
 
 ```bash
+ln -s ../.env laps-api/.env      # uma vez, a partir da raiz; copiar também funciona
 cd laps-api
 mvn -Dskip.frontend=true spring-boot:run
 ```
@@ -98,7 +101,7 @@ Não há integração contínua para testes. Execute os passos abaixo antes de i
 alteração:
 
 ```bash
-cd laps-api && mvn -Dskip.frontend=true test     # 160 testes unitários
+cd laps-api && mvn -Dskip.frontend=true test     # não requer banco de dados
 
 cd laps-signal-lab
 npx tsc --noEmit                                  # verificação de tipos
@@ -106,8 +109,13 @@ npm run lint
 npm run build
 ```
 
+Situação no momento desta redação: a suíte do backend passa (177 testes) e a verificação de
+tipos passa. O `npm run lint` aponta 589 erros, dos quais 576 são de formatação e se resolvem
+com `npm run lint -- --fix`; um commit de formatação está pendente
+([riscos](architecture/README.md#11-riscos-e-dívida-técnica)).
+
 ## Próximos documentos
 
 [Arquitetura](architecture/README.md) · [Implantação](deployment.md)
 
-*Conferido contra o commit `fc0730fb` (30/11/2026).*
+*Conferido contra o código no commit `e67720d8` (30/11/2026).*

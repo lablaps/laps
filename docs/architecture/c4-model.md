@@ -7,36 +7,53 @@ This page presents the platform at the first three levels of the
 followed by a short reading guide. The narrative description of each element is in the
 [arc42 architecture description](README.md).
 
-The diagrams use Mermaid C4 syntax, which GitHub renders directly.
+**Notation.** The diagrams follow C4 conventions and are drawn as Mermaid flowcharts, which
+GitHub renders directly. Mermaid's dedicated C4 syntax was not used: it is experimental, and
+its automatic layout overlaps labels at this level of detail.
+
+| Element | Representation |
+|---|---|
+| Person | Dark blue box |
+| Software system under description | Blue box |
+| Container | Medium blue box; cylinder for a database |
+| Component | Light blue box |
+| External system | Grey box |
+| System or container boundary | Dashed outline |
+
+Each box states the element's name, its type in brackets and, where useful, its technology
+and responsibility. Each arrow states the interaction and, in brackets, the protocol.
 
 ## Level 1: System context
 
 Who uses the platform, and which external systems it depends on.
 
 ```mermaid
-C4Context
-    title System context: LAPS platform
+flowchart TB
+    visitor["<b>Visitor</b><br/>[Person]<br/>Prospective students, researchers,<br/>institutional partners"]
+    member["<b>Lab member</b><br/>[Person]<br/>Undergraduate, master's or doctoral<br/>researcher, collaborator, head"]
+    admin["<b>Administrator</b><br/>[Person]<br/>Member with management access<br/>to the Central de Comando"]
+    laps["<b>LAPS platform</b><br/>[Software system]<br/>Public website, member portal<br/>and administrative console"]
+    cloudinary["<b>Cloudinary</b><br/>[External system]<br/>Media storage and delivery"]
+    email["<b>Brevo or Resend</b><br/>[External system]<br/>Transactional email"]
+    translate["<b>MyMemory</b><br/>[External system]<br/>Machine translation<br/>between PT, EN and FR"]
 
-    Person(visitor, "Visitor", "Public reader: prospective students, researchers, institutional partners")
-    Person(member, "Lab member", "Undergraduate, master's or doctoral researcher, collaborator, head")
-    Person(admin, "Administrator", "Member with management access to the Central de Comando")
+    visitor -- "Reads public pages<br/>[HTTPS]" --> laps
+    member -- "Maintains own profile<br/>[HTTPS]" --> laps
+    admin -- "Manages members and content<br/>[HTTPS]" --> laps
+    laps -- "Stores photos<br/>[HTTPS, optional]" --> cloudinary
+    laps -- "Sends verification codes<br/>[HTTPS, optional]" --> email
+    laps -- "Translates biographies<br/>and project texts<br/>[HTTPS, optional]" --> translate
 
-    System(laps, "LAPS platform", "Public website, member portal and administrative console")
-
-    System_Ext(cloudinary, "Cloudinary", "Media storage and delivery")
-    System_Ext(email, "Brevo or Resend", "Transactional email")
-    System_Ext(translate, "MyMemory", "Machine translation PT to EN and FR")
-
-    Rel(visitor, laps, "Reads team, projects, publications, news", "HTTPS")
-    Rel(member, laps, "Maintains own profile and contributions", "HTTPS")
-    Rel(admin, laps, "Manages roster, invitations, publications, news", "HTTPS")
-    Rel(laps, cloudinary, "Stores photos", "HTTPS, optional")
-    Rel(laps, email, "Sends verification codes", "HTTPS, optional")
-    Rel(laps, translate, "Translates texts", "HTTPS, optional")
+    classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef external fill:#999999,stroke:#6b6b6b,color:#ffffff
+    class visitor,member,admin person
+    class laps system
+    class cloudinary,email,translate external
 ```
 
 **Reading guide.** Three human roles share one system. The three external systems are
-optional: when one is not configured the platform keeps working with reduced behaviour
+optional: when one is not configured, the platform keeps working with reduced behaviour
 ([ADR 0005](../adr/0005-degrade-external-integrations.md)).
 
 ## Level 2: Containers
@@ -44,70 +61,83 @@ optional: when one is not configured the platform keeps working with reduced beh
 The deployable and runnable units that make up the platform.
 
 ```mermaid
-C4Container
-    title Containers: LAPS platform
+flowchart TB
+    user["<b>Visitor, member or administrator</b><br/>[Person]"]
 
-    Person(user, "Visitor, member or administrator")
+    subgraph laps["LAPS platform (software system)"]
+        spa["<b>Single page application</b><br/>[Container: React 19]<br/>Interface in PT, EN and FR,<br/>built to static files in dist/client"]
+        api["<b>API application</b><br/>[Container: Spring Boot 3.5, Java 21]<br/>REST API under /api/v1: authentication,<br/>authorisation, business rules"]
+        db[("<b>Database</b><br/>[Container: PostgreSQL 16]<br/>Schema managed by Flyway")]
+        media["<b>Media directory</b><br/>[Container: file system]<br/>Photos, when Cloudinary<br/>is not configured"]
+    end
 
-    System_Boundary(laps, "LAPS platform") {
-        Container(spa, "Single page application", "React 19, TanStack Router, Vite 7", "User interface in PT, EN and FR. Built to static files in dist/client")
-        Container(api, "API application", "Spring Boot 3.5, Java 21", "REST API under /api/v1. Authentication, authorization, business rules. Can also serve the compiled SPA")
-        ContainerDb(db, "Database", "PostgreSQL 16", "Members, projects, publications, news, invitations, audit log. Schema managed by Flyway")
-        Container(media, "Media directory", "Local filesystem", "Uploaded photos when Cloudinary is not configured")
-    }
+    ext["<b>External services</b><br/>[External systems]<br/>Cloudinary, Brevo or Resend, MyMemory"]
 
-    System_Ext(ext, "External services", "Cloudinary, Brevo or Resend, MyMemory")
+    user -- "Uses<br/>[HTTPS]" --> spa
+    spa -- "Calls<br/>[JSON over HTTPS, session cookie]" --> api
+    api -- "Reads and writes<br/>[JDBC]" --> db
+    api -- "Stores files" --> media
+    api -- "Calls<br/>[HTTPS]" --> ext
 
-    Rel(user, spa, "Uses", "HTTPS")
-    Rel(spa, api, "Calls", "JSON over HTTPS, session cookie")
-    Rel(api, db, "Reads and writes", "JDBC")
-    Rel(api, media, "Stores files")
-    Rel(api, ext, "Calls", "HTTPS")
+    classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+    classDef external fill:#999999,stroke:#6b6b6b,color:#ffffff
+    class user person
+    class spa,api,db,media container
+    class ext external
+    style laps fill:none,stroke:#888888,stroke-dasharray:6 4
 ```
 
-**Reading guide.** The SPA and the API are separate containers that can be packaged in a
-single image ([ADR 0001](../adr/0001-single-deployable-monolith.md)) or deployed apart
-([ADR 0008](../adr/0008-static-frontend-on-vercel.md)). Today only the SPA is deployed.
+**Reading guide.** The single page application and the API are separate containers. They
+can be packaged in a single image ([ADR 0001](../adr/0001-single-deployable-monolith.md)) or
+deployed apart ([ADR 0008](../adr/0008-static-frontend-on-vercel.md)). At the time of writing
+only the single page application is deployed.
 
 ## Level 3: Components of the API application
 
 The main components inside the API, grouped by Java package under `br.uema.laps`.
 
 ```mermaid
-C4Component
-    title Components: API application
+flowchart TB
+    spa["<b>Single page application</b><br/>[Container: React 19]"]
 
-    Container(spa, "Single page application", "React")
-    ContainerDb(db, "Database", "PostgreSQL")
+    subgraph api["API application (container: Spring Boot 3.5)"]
+        security["<b>Security filter chain</b><br/>[Component: security, config]<br/>Proof of work, rate limits, JWT cookie,<br/>authority resolved on every request"]
+        public["<b>Public read API</b><br/>[Component: member, project, publication,<br/>area, professor, graph, news]<br/>Anonymous reads; member data<br/>redacted by MemberPublicView"]
+        portal["<b>Member portal API</b><br/>[Component: portal, media]<br/>Self-service under /api/v1/me"]
+        console["<b>Administrative API</b><br/>[Component: admin, invite, news]<br/>Central de Comando under /api/v1/admin"]
+        audit["<b>Audit and role history</b><br/>[Component: audit, roletracking]<br/>Append-only audit log,<br/>history of academic roles"]
+        integrations["<b>Integrations</b><br/>[Component: media, email, translate]<br/>Adapters with local fallbacks"]
+    end
 
-    Container_Boundary(api, "API application") {
-        Component(public, "Public read API", "member, project, publication, area, graph, news", "Unauthenticated reads; member data redacted by MemberPublicView")
-        Component(portal, "Member portal API", "portal, media", "Self-service under /api/v1/me for the logged-in member")
-        Component(console, "Administrative API", "admin, invite, news", "Central de Comando under /api/v1/admin")
-        Component(security, "Security", "security, config", "Login, proof of work, rate limits, JWT cookie, per-request authority")
-        Component(audit, "Audit and role history", "audit, roletracking", "Append-only audit log and history of academic roles")
-        Component(integrations, "Integrations", "media, email, translate", "Adapters with local fallbacks")
-    }
+    db[("<b>Database</b><br/>[Container: PostgreSQL 16]")]
 
-    Rel(spa, public, "GET", "JSON")
-    Rel(spa, portal, "Calls", "JSON, cookie")
-    Rel(spa, console, "Calls", "JSON, cookie")
-    Rel(security, portal, "Authenticates")
-    Rel(security, console, "Authorizes MANAGER")
-    Rel(console, audit, "Records changes")
-    Rel(public, db, "Reads")
-    Rel(portal, db, "Reads and writes")
-    Rel(console, db, "Reads and writes")
-    Rel(audit, db, "Inserts only")
-    Rel(portal, integrations, "Uses")
-    Rel(console, integrations, "Uses")
+    spa -- "Every request<br/>[JSON, session cookie]" --> security
+    security -- "Anonymous" --> public
+    security -- "MEMBER or MANAGER" --> portal
+    security -- "MANAGER only" --> console
+    console -- "Records changes" --> audit
+    portal -- "Uses" --> integrations
+    console -- "Uses" --> integrations
+    public -- "Reads" --> db
+    portal -- "Reads and writes" --> db
+    console -- "Reads and writes" --> db
+    audit -- "Inserts only" --> db
+
+    classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+    class spa,db container
+    class security,public,portal,console,audit,integrations component
+    style api fill:none,stroke:#888888,stroke-dasharray:6 4
 ```
 
-**Reading guide.** Every request passes through the security component, which identifies
-the member from the session cookie and recomputes the member's authority from the database
-on each request ([ADR 0002](../adr/0002-session-cookie-and-versioned-jwt.md),
-[ADR 0003](../adr/0003-academic-roles-separate-from-permissions.md)). Administrative changes
-are written to the audit log, which the database allows only to grow
-([ADR 0006](../adr/0006-append-only-audit-log.md)).
+**Reading guide.** Every request passes through the security filter chain. It identifies the
+member from the session cookie and recomputes the member's authority from the database on
+each request ([ADR 0002](../adr/0002-session-cookie-and-versioned-jwt.md),
+[ADR 0003](../adr/0003-academic-roles-separate-from-permissions.md)). Administrative changes,
+such as password resets and role changes, are written to the audit log, which the database
+allows only to grow ([ADR 0006](../adr/0006-append-only-audit-log.md)). Sign in and
+invitation registration are handled by a separate, permissive filter chain, described in the
+[runtime view](README.md#6-runtime-view).
 
-*Verified against commit `fc0730fb` (2026-11-30).*
+*Verified against the code at commit `e67720d8` (2026-11-30).*
