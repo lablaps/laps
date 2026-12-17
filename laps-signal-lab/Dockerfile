@@ -29,10 +29,12 @@ RUN npm run build
 # exists, fail loudly if neither did.
 RUN set -e; \
     if [ -d .output/public ]; then ln -s .output/public /workspace/_static; \
+    elif [ -d dist/client ]; then ln -s dist/client /workspace/_static; \
     elif [ -d dist ]; then ln -s dist /workspace/_static; \
     else echo "no build output found"; exit 1; \
     fi; \
-    ls -la /workspace/_static/ | head -10
+    ls -la /workspace/_static/ | head -10; \
+    test -f /workspace/_static/index.html
 
 # ─── Runtime stage ──────────────────────────────────────────────────────────
 FROM nginx:1.27-alpine AS runtime
