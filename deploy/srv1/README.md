@@ -2,9 +2,8 @@
 
 Stack split do site LAPS para o srv1, substituindo o deploy anterior na Vercel:
 
-- **laps-front** — nginx servindo o SPA estático (build Vite) e fazendo proxy
-  same-origin de `/api/` e `/uploads/` para a API. É o único serviço que o
-  Traefik enxerga, via rede externa `uemaia-edge`.
+- **laps-front** — nginx servindo o SPA estático (build Vite). O Traefik
+  roteia `/api/` e `/uploads/` direto para a API, no mesmo host.
 - **laps-api** — Spring Boot (Java 21). Fica na `uemaia-edge` (para o front
   alcançá-la) e na `laps-internal` (para falar com o banco).
 - **laps-db** — Postgres 16 dedicado, somente na `laps-internal`, sem porta
@@ -31,11 +30,14 @@ Diretórios de dados (bind mounts, criados/gerenciados no host):
 
 A partir do checkout em `/opt/uemaia/src/laps`:
 
+Build e deploy são feitos pelo workflow `build-srv1.yml` do Actions
+(builda as imagens e as envia ao srv1 — nunca buildar no host). Comandos
+manuais úteis, a partir do checkout em `/opt/uemaia/src/laps`:
+
 ```bash
-docker compose --env-file /etc/portal-proplad/laps.env -f deploy/srv1/compose.yml build
-docker compose --env-file /etc/portal-proplad/laps.env -f deploy/srv1/compose.yml up -d
 docker compose --env-file /etc/portal-proplad/laps.env -f deploy/srv1/compose.yml ps
 docker compose --env-file /etc/portal-proplad/laps.env -f deploy/srv1/compose.yml logs -f
+docker compose --env-file /etc/portal-proplad/laps.env -f deploy/srv1/compose.yml up -d
 ```
 
 ## Smoke pós-deploy
