@@ -9,7 +9,7 @@ RUN chmod +x mvnw && ./mvnw -B -q -DskipTests dependency:go-offline
 
 COPY src src
 
-RUN ./mvnw -B -q -DskipTests package \
+RUN ./mvnw -B -q -DskipTests -Dskip.frontend=true package \
     && mkdir -p target/extracted \
     && (cd target && java -Djarmode=layertools -jar laps-api-*.jar extract --destination extracted)
 
