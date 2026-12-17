@@ -1,9 +1,7 @@
 name: build srv1 (site LAPS)
 
-# Build e deploy do site LAPS no srv1: o job roda no runner GitHub-hosted (ubuntu-latest), buida as imagens la, envia ao srv1 por SSH
-# e sobe o stack. Nada de build no host srv1.
-# O DNS (lapslab.com.br) continua na Vercel ate o cutover do runbook
-# docs/runbooks/LAPS-SRV1.md no repo devops.
+# Build+deploy no srv1 via Actions: builda as imagens, envia por SSH e sobe
+# o stack. Nada de build no host. DNS/Traefik: repo devops (runbook LAPS-SRV1).
 
 on:
   push:
