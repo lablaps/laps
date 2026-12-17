@@ -1,0 +1,77 @@
+name: laps
+
+services:
+  laps-db:
+    image: postgres:16-alpine
+    container_name: laps-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-lapsnew}
+      POSTGRES_USER: ${DB_USERNAME:-laps}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no env file}
+    volumes:
+      - /opt/uemaia/data/laps/postgres:/var/lib/postgresql/data
+    networks:
+      - laps-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-laps} -d $${POSTGRES_DB:-lapsnew}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  laps-api:
+    build:
+      context: ../../laps-api
+    image: laps-api:local
+    container_name: laps-api
+    restart: unless-stopped
+    env_file:
+      - /etc/portal-proplad/laps.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: laps-db
+      DB_PORT: "5432"
+      DB_SSLMODE: disable
+      LAPS_MEDIA_DIR: /app/uploads
+    depends_on:
+      laps-db:
+        condition: service_healthy
+    volumes:
+      - /opt/uemaia/data/laps/uploads:/app/uploads
+    networks:
+      - laps-internal
+      - uemaia-edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  laps-front:
+    build:
+      context: ../../laps-signal-lab
+    image: laps-front:local
+    container_name: laps-front
+    restart: unless-stopped
+    networks:
+      - uemaia-edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  laps-internal:
+    driver: bridge
+  uemaia-edge:
+    external: true
+    name: uemaia-edge
